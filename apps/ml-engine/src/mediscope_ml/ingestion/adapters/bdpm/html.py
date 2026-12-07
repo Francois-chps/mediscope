@@ -20,6 +20,9 @@ _C1_TO_CP1252 = {code: _cp1252_char(code) for code in range(0x80, 0xA0)}
 # Main anchors only: sub-anchors such as "Rcp_4_2_PosoAdmin_1" contain "_".
 _MAIN_ANCHOR = re.compile(r'<[aA]\s[^>]*?name="(Rcp[A-Za-z]+)"')
 _REVISION_DATE = re.compile(r'class="DateNotif"[^>]*>.*?(\d{2}/\d{2}/\d{4})', re.DOTALL)
+_NAME_ANCHOR = re.compile(r'<[aA]\s[^>]*?name="RcpDenomination"')
+_NAME_HEADING = re.compile(r"1\.\s*D[ÉE]NOMINATION DU M[ÉE]DICAMENT", re.IGNORECASE)
+_TEXT_BLOCKS = "p, h1, h2, h3, h4, h5, h6"
 
 ANCHOR_TO_SECTION: dict[str, SectionCode] = {
     # Modern and legacy anchor families (see ADR-002)
@@ -45,6 +48,24 @@ def fix_mojibake(html: str) -> str:
 def parse_revision_date(html: str) -> date | None:
     match = _REVISION_DATE.search(html)
     return datetime.strptime(match[1], "%d/%m/%Y").date() if match else None
+
+
+def parse_drug_name(html: str) -> str | None:
+    """First text block after the section 1 heading.
+
+    A few documents lack the RcpDenomination anchor: the heading text is used instead.
+    Only the first block is kept, so boxed warnings placed after the name are ignored.
+    """
+    start = _NAME_ANCHOR.search(html) or _NAME_HEADING.search(html)
+    if start is None:
+        return None
+    following = _MAIN_ANCHOR.search(html, start.end())
+    end = following.start() if following else len(html)
+    for block in LexborHTMLParser(html[start.start() : end]).css(_TEXT_BLOCKS):
+        text = " ".join(block.text(separator=" ").split())
+        if text and not _NAME_HEADING.match(text):
+            return text
+    return None
 
 
 def split_sections(html: str) -> dict[SectionCode, str]:
