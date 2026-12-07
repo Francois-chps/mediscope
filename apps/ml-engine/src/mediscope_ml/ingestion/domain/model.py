@@ -150,6 +150,15 @@ class Chunk:
         """Stable identifier: re-ingesting the same chunk overwrites it."""
         return f"{self.cis_code}:{self.section_code}:{self.index}"
 
+    @property
+    def text_to_embed(self) -> str:
+        """Text prefixed with its drug and section, so it stays meaningful alone."""
+        return (
+            f"{self.drug_name}\n"
+            f"{self.section_code} {self.section_code.heading}\n"
+            f"{self.text}"
+        )
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class Smpc:

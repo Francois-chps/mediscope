@@ -31,7 +31,7 @@ class IngestSmpcs:
             if not chunks:
                 continue
 
-            vectors = self._embedder.embed([chunk.text for chunk in chunks])
+            vectors = self._embedder.embed([chunk.text_to_embed for chunk in chunks])
             self._store.save(
                 [
                     EmbeddedChunk(chunk=chunk, vector=tuple(vector))
