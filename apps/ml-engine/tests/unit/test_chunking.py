@@ -69,6 +69,7 @@ def test_invalid_chunking_policy_is_rejected(max_chars: int, overlap: int) -> No
 def test_long_section_is_split_into_indexed_chunks() -> None:
     smpc = Smpc(
         cis_code=CisCode("60000001"),
+        drug_name="DOLIPRANE 500 mg",
         revised_on=date(2021, 1, 1),
         sections=(SmpcSection(code=SectionCode.ADVERSE_EFFECTS, text=TEXT),),
     )
