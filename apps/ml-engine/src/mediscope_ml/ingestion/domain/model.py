@@ -117,6 +117,7 @@ class Chunk:
     """Unit of text to embed, traceable to its specialty, section and dates."""
 
     cis_code: CisCode
+    drug_name: str
     section_code: SectionCode
     index: int
     text: str
@@ -137,10 +138,13 @@ class Smpc:
     """
 
     cis_code: CisCode
+    drug_name: str
     revised_on: date
     sections: tuple[SmpcSection, ...]
 
     def __post_init__(self) -> None:
+        if not self.drug_name.strip():
+            raise InvalidSmpcError(f"SmPC {self.cis_code} has no drug name")
         codes = [section.code for section in self.sections]
         if len(codes) != len(set(codes)):
             raise InvalidSmpcError(f"SmPC {self.cis_code} has duplicate sections")
@@ -160,6 +164,7 @@ class Smpc:
         return [
             Chunk(
                 cis_code=self.cis_code,
+                drug_name=self.drug_name,
                 section_code=section.code,
                 index=index,
                 text=piece,
