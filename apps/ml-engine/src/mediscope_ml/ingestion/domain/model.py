@@ -61,6 +61,27 @@ class SectionCode(StrEnum):
         """Whether this section is part of the v1 ingestion scope."""
         return self in INGESTED_SECTIONS
 
+    @property
+    def heading(self) -> str:
+        """French heading of the section, as printed in SmPCs."""
+        return SECTION_HEADINGS[self]
+
+
+SECTION_HEADINGS: dict[SectionCode, str] = {
+    SectionCode.INDICATIONS: "Indications thérapeutiques",
+    SectionCode.POSOLOGY: "Posologie et mode d'administration",
+    SectionCode.CONTRAINDICATIONS: "Contre-indications",
+    SectionCode.WARNINGS: "Mises en garde spéciales et précautions d'emploi",
+    SectionCode.INTERACTIONS: (
+        "Interactions avec d'autres médicaments et autres formes d'interactions"
+    ),
+    SectionCode.PREGNANCY: "Fertilité, grossesse et allaitement",
+    SectionCode.DRIVING: (
+        "Effets sur l'aptitude à conduire des véhicules et à utiliser des machines"
+    ),
+    SectionCode.ADVERSE_EFFECTS: "Effets indésirables",
+    SectionCode.OVERDOSE: "Surdosage",
+}
 
 INGESTED_SECTIONS = frozenset(
     {

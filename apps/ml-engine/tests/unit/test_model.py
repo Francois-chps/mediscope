@@ -60,6 +60,10 @@ class TestSectionCode:
     def test_other_sections_are_not_ingested(self, code: str) -> None:
         assert not SectionCode(code).is_ingested
 
+    def test_every_section_has_a_heading(self) -> None:
+        assert all(code.heading for code in SectionCode)
+        assert SectionCode.PREGNANCY.heading == "Fertilité, grossesse et allaitement"
+
 
 class TestSmpc:
     def test_rejects_duplicate_sections(self) -> None:
