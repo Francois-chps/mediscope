@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "psycopg[binary]>=3.2",
     "selectolax>=1.0",
 ]
 
@@ -19,6 +20,7 @@ build-backend = "uv_build"
 dev = [
     "import-linter>=2.15",
     "pytest>=9.1.1",
+    "testcontainers>=4.15",
 ]
 embedding = [
     "sentence-transformers>=5",
@@ -60,4 +62,10 @@ layers = [
 name = "Domain and application stay free of third-party libraries"
 type = "forbidden"
 source_modules = ["mediscope_ml.ingestion.domain", "mediscope_ml.ingestion.application"]
-forbidden_modules = ["selectolax", "sentence_transformers", "torch"]
+forbidden_modules = [
+    "psycopg",
+    "selectolax",
+    "sentence_transformers",
+    "testcontainers",
+    "torch",
+]
