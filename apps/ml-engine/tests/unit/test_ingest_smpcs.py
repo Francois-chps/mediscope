@@ -10,6 +10,7 @@ from mediscope_ml.ingestion.adapters.in_memory import (
 )
 from mediscope_ml.ingestion.application.ingest_smpcs import IngestionReport, IngestSmpcs
 from mediscope_ml.ingestion.domain.model import (
+    ChunkingPolicy,
     CisCode,
     DataSnapshot,
     SectionCode,
@@ -61,6 +62,26 @@ def test_reports_smpcs_read_and_chunks_stored() -> None:
     )
 
     assert report == IngestionReport(smpcs_read=2, chunks_stored=2)
+
+
+def test_splits_sections_with_the_given_chunking_policy() -> None:
+    smpc = Smpc(
+        cis_code=CisCode("61266250"),
+        drug_name="Drug 61266250",
+        revised_on=date(2009, 8, 17),
+        sections=(SmpcSection(code=SectionCode.POSOLOGY, text="One sentence. " * 20),),
+    )
+    store = InMemoryChunkStore()
+
+    IngestSmpcs(
+        source=InMemorySmpcSource(SNAPSHOT, [smpc]),
+        embedder=DeterministicEmbedder(),
+        store=store,
+        policy=ChunkingPolicy(max_chars=100, overlap_chars=0),
+    ).execute()
+
+    assert len(store.chunks) > 1
+    assert all(len(e.chunk.text) <= 100 for e in store.chunks.values())
 
 
 def test_chunks_carry_the_source_snapshot() -> None:
