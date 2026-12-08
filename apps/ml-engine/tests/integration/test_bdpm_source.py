@@ -75,6 +75,19 @@ def test_no_mojibake_remains(smpcs: dict[str, Smpc]) -> None:
             assert not _C1_CONTROL_CHARS.search(section.text)
 
 
+def test_every_smpc_has_a_drug_name(smpcs: dict[str, Smpc]) -> None:
+    for smpc in smpcs.values():
+        assert smpc.drug_name
+        assert "DENOMINATION" not in smpc.drug_name
+        assert not _C1_CONTROL_CHARS.search(smpc.drug_name)
+
+
+def test_chunks_carry_the_drug_name(smpcs: dict[str, Smpc]) -> None:
+    for smpc in smpcs.values():
+        for chunk in smpc.to_chunks(SNAPSHOT):
+            assert chunk.drug_name == smpc.drug_name
+
+
 def test_revision_dates_precede_snapshot(smpcs: dict[str, Smpc]) -> None:
     assert all(smpc.revised_on <= SNAPSHOT.exported_on for smpc in smpcs.values())
 

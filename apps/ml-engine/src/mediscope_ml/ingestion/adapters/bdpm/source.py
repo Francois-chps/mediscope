@@ -10,6 +10,7 @@ from pathlib import Path
 
 from mediscope_ml.ingestion.adapters.bdpm.html import (
     fix_mojibake,
+    parse_drug_name,
     parse_revision_date,
     split_sections,
 )
@@ -67,16 +68,23 @@ class BdpmSmpcSource:
         if not sections:
             self.skipped["no_section"] += 1
             return None
+        drug_name = parse_drug_name(html)
+        if drug_name is None:
+            self.skipped["no_drug_name"] += 1
+            return None
         try:
-            return _to_smpc(cis, revised_on, sections)
+            return _to_smpc(cis, drug_name, revised_on, sections)
         except DomainError as error:
             self.skipped[type(error).__name__] += 1
             return None
 
 
-def _to_smpc(cis: str, revised_on: date, sections: dict[SectionCode, str]) -> Smpc:
+def _to_smpc(
+    cis: str, drug_name: str, revised_on: date, sections: dict[SectionCode, str]
+) -> Smpc:
     return Smpc(
         cis_code=CisCode(cis),
+        drug_name=drug_name,
         revised_on=revised_on,
         sections=tuple(
             SmpcSection(code=code, text=text) for code, text in sections.items()

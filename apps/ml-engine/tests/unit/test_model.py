@@ -17,8 +17,15 @@ from mediscope_ml.ingestion.domain.model import (
 SNAPSHOT = DataSnapshot(source="iDoc Sante BDPM export", exported_on=date(2022, 4, 15))
 
 
-def an_smpc(*sections: SmpcSection, cis: str = "61266250") -> Smpc:
-    return Smpc(cis_code=CisCode(cis), revised_on=date(2009, 8, 17), sections=sections)
+def an_smpc(
+    *sections: SmpcSection, cis: str = "61266250", drug_name: str = "DOLIPRANE 500 mg"
+) -> Smpc:
+    return Smpc(
+        cis_code=CisCode(cis),
+        drug_name=drug_name,
+        revised_on=date(2009, 8, 17),
+        sections=sections,
+    )
 
 
 def a_section(code: SectionCode, text: str = "Some clinical text.") -> SmpcSection:
@@ -59,6 +66,11 @@ class TestSmpc:
         with pytest.raises(InvalidSmpcError):
             an_smpc(a_section(SectionCode.POSOLOGY), a_section(SectionCode.POSOLOGY))
 
+    @pytest.mark.parametrize("drug_name", ["", "  "])
+    def test_rejects_missing_drug_name(self, drug_name: str) -> None:
+        with pytest.raises(InvalidSmpcError):
+            an_smpc(a_section(SectionCode.POSOLOGY), drug_name=drug_name)
+
     def test_is_identified_by_cis_code(self) -> None:
         first = an_smpc(a_section(SectionCode.POSOLOGY))
         second = an_smpc(a_section(SectionCode.INDICATIONS))
@@ -96,6 +108,7 @@ class TestSmpc:
         (chunk,) = smpc.to_chunks(SNAPSHOT)
 
         assert chunk.cis_code == CisCode("61266250")
+        assert chunk.drug_name == "DOLIPRANE 500 mg"
         assert chunk.text == "Adults: 1 g every 6 hours."
         assert chunk.smpc_revised_on == date(2009, 8, 17)
         assert chunk.snapshot == SNAPSHOT
