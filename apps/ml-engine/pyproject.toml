@@ -9,8 +9,13 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.16",
     "selectolax>=1.0",
+    "typer>=0.29",
 ]
+
+[project.scripts]
+mediscope-ml = "mediscope_ml.ingestion.entrypoints.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
@@ -38,6 +43,8 @@ torch = { index = "pytorch-cpu" }
 
 [tool.mypy]
 strict = true
+# Knows that BaseSettings fields come from the environment
+plugins = ["pydantic.mypy"]
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
 
 # Imported lazily by the embedder; installing it in the mypy hook would pull torch
@@ -53,6 +60,7 @@ include_external_packages = true
 name = "Hexagonal layers"
 type = "layers"
 layers = [
+    "mediscope_ml.ingestion.entrypoints",
     "mediscope_ml.ingestion.adapters",
     "mediscope_ml.ingestion.application",
     "mediscope_ml.ingestion.domain",
@@ -64,8 +72,11 @@ type = "forbidden"
 source_modules = ["mediscope_ml.ingestion.domain", "mediscope_ml.ingestion.application"]
 forbidden_modules = [
     "psycopg",
+    "pydantic",
+    "pydantic_settings",
     "selectolax",
     "sentence_transformers",
     "testcontainers",
     "torch",
+    "typer",
 ]
