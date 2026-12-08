@@ -116,11 +116,12 @@ class DataSnapshot:
 class ChunkingPolicy:
     """How sections are split before embedding. Sizes are in characters.
 
-    Defaults fit 512-token embedding models (~4 characters per token in French).
+    Defaults keep 99.98% of chunks, prefixed with drug and section, within
+    512 tokens of the multilingual-e5 tokenizer (see ADR-003).
     """
 
-    max_chars: int = 1500
-    overlap_chars: int = 150
+    max_chars: int = 1000
+    overlap_chars: int = 100
 
     def __post_init__(self) -> None:
         if self.max_chars <= 0 or not 0 <= self.overlap_chars < self.max_chars:
