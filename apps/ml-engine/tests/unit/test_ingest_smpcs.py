@@ -85,6 +85,28 @@ def test_stops_after_the_limit() -> None:
     assert sorted(store.chunks) == ["12345678:4.2:0", "61266250:4.2:0"]
 
 
+def test_reports_progress_after_each_smpc() -> None:
+    progress: list[IngestionReport] = []
+    use_case = IngestSmpcs(
+        source=InMemorySmpcSource(
+            SNAPSHOT,
+            [
+                an_smpc("61266250", SectionCode.POSOLOGY, SectionCode.INDICATIONS),
+                an_smpc("12345678", SectionCode.DRIVING),
+            ],
+        ),
+        embedder=DeterministicEmbedder(),
+        store=InMemoryChunkStore(),
+    )
+
+    use_case.execute(on_progress=progress.append)
+
+    assert progress == [
+        IngestionReport(smpcs_read=1, chunks_stored=2),
+        IngestionReport(smpcs_read=2, chunks_stored=2),
+    ]
+
+
 def test_splits_sections_with_the_given_chunking_policy() -> None:
     smpc = Smpc(
         cis_code=CisCode("61266250"),
