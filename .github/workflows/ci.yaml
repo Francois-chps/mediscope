@@ -53,8 +53,17 @@ jobs:
         run: uv sync --locked
 
       - name: Run unit tests
-        run: uv run --no-sync pytest tests/unit
+        run: uv run --no-sync pytest tests/unit --cov --cov-report=
+        env:
+          COVERAGE_FILE: .coverage.unit
       - run: uv run --no-sync lint-imports
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-unit
+          path: apps/ml-engine/.coverage.unit
+          include-hidden-files: true
+          retention-days: 7
 
   integration:
     runs-on: ubuntu-latest
@@ -67,4 +76,59 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run --no-sync pytest tests/integration
+      - run: uv run --no-sync pytest tests/integration --cov --cov-report=
+        env:
+          COVERAGE_FILE: .coverage.integration
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-integration
+          path: apps/ml-engine/.coverage.integration
+          include-hidden-files: true
+          retention-days: 7
+
+  coverage:
+    name: coverage
+    needs: [test, integration]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write # comment the report on the pull request
+    defaults:
+      run:
+        working-directory: apps/ml-engine
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/ml-engine/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-*
+          path: apps/ml-engine
+          merge-multiple: true
+
+      - name: Combine unit and integration coverage
+        run: |
+          uv run --no-sync coverage combine
+          uv run --no-sync coverage xml
+          uv run --no-sync coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment the report on the pull request
+        if: github.event_name == 'pull_request'
+        uses: MishaKav/pytest-coverage-comment@v1.13.1
+        with:
+          pytest-xml-coverage-path: apps/ml-engine/coverage.xml
+          coverage-path-prefix: apps/ml-engine/
+          title: Coverage (unit + integration)
+          xml-skip-covered: true
+
+      - name: Check minimum coverage
+        run: uv run --no-sync coverage report --fail-under=90
