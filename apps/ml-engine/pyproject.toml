@@ -40,6 +40,8 @@ torch = { index = "pytorch-cpu" }
 
 [tool.mypy]
 strict = true
+# Knows that BaseSettings fields come from the environment
+plugins = ["pydantic.mypy"]
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
 
 # Imported lazily by the embedder; installing it in the mypy hook would pull torch
@@ -55,6 +57,7 @@ include_external_packages = true
 name = "Hexagonal layers"
 type = "layers"
 layers = [
+    "mediscope_ml.ingestion.entrypoints",
     "mediscope_ml.ingestion.adapters",
     "mediscope_ml.ingestion.application",
     "mediscope_ml.ingestion.domain",
