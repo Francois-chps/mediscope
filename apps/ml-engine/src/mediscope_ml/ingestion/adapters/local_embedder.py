@@ -3,6 +3,10 @@
 from collections.abc import Sequence
 from typing import Any, Protocol
 
+# Chosen in ADR-003. e5 models expect "passage: " before documents, "query: " before questions.
+DEFAULT_MODEL = "intfloat/multilingual-e5-small"
+E5_PASSAGE_PREFIX = "passage: "
+
 
 class EncodingModel(Protocol):
     """The part of SentenceTransformer this adapter relies on."""
@@ -27,7 +31,11 @@ class SentenceTransformerEmbedder:
 
     @classmethod
     def load(
-        cls, model_name: str, *, passage_prefix: str = "", batch_size: int = 16
+        cls,
+        model_name: str = DEFAULT_MODEL,
+        *,
+        passage_prefix: str = E5_PASSAGE_PREFIX,
+        batch_size: int = 16,
     ) -> "SentenceTransformerEmbedder":
         """Load a model by name; downloads it on first use (optional `embedding` group)."""
         from sentence_transformers import SentenceTransformer

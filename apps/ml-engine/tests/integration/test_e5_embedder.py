@@ -10,12 +10,10 @@ from mediscope_ml.ingestion.adapters.local_embedder import (  # noqa: E402
     SentenceTransformerEmbedder,
 )
 
-MODEL = "intfloat/multilingual-e5-small"
-
 
 @pytest.fixture(scope="module")
 def embedder() -> SentenceTransformerEmbedder:
-    return SentenceTransformerEmbedder.load(MODEL, passage_prefix="passage: ")
+    return SentenceTransformerEmbedder.load()  # e5-small with its passage prefix
 
 
 def test_embeds_french_passages_as_unit_vectors(
