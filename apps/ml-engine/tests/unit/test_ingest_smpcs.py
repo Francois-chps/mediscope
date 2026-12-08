@@ -69,6 +69,26 @@ def test_chunks_carry_the_source_snapshot() -> None:
     assert store.chunks["61266250:4.2:0"].chunk.snapshot == SNAPSHOT
 
 
+class RecordingEmbedder(DeterministicEmbedder):
+    def __init__(self) -> None:
+        super().__init__()
+        self.texts: list[str] = []
+
+    def embed(self, texts: Sequence[str]) -> Sequence[tuple[float, ...]]:
+        self.texts.extend(texts)
+        return super().embed(texts)
+
+
+def test_embeds_chunks_with_drug_name_and_section_heading() -> None:
+    embedder = RecordingEmbedder()
+
+    ingest(an_smpc("61266250", SectionCode.POSOLOGY), embedder=embedder)
+
+    assert embedder.texts == [
+        "Drug 61266250\n4.2 Posologie et mode d'administration\nText of 4.2"
+    ]
+
+
 def test_reingesting_does_not_duplicate_chunks() -> None:
     store = InMemoryChunkStore()
     smpc = an_smpc("61266250", SectionCode.POSOLOGY, SectionCode.INDICATIONS)

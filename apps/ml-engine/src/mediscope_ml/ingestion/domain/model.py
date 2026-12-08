@@ -61,6 +61,27 @@ class SectionCode(StrEnum):
         """Whether this section is part of the v1 ingestion scope."""
         return self in INGESTED_SECTIONS
 
+    @property
+    def heading(self) -> str:
+        """French heading of the section, as printed in SmPCs."""
+        return SECTION_HEADINGS[self]
+
+
+SECTION_HEADINGS: dict[SectionCode, str] = {
+    SectionCode.INDICATIONS: "Indications thérapeutiques",
+    SectionCode.POSOLOGY: "Posologie et mode d'administration",
+    SectionCode.CONTRAINDICATIONS: "Contre-indications",
+    SectionCode.WARNINGS: "Mises en garde spéciales et précautions d'emploi",
+    SectionCode.INTERACTIONS: (
+        "Interactions avec d'autres médicaments et autres formes d'interactions"
+    ),
+    SectionCode.PREGNANCY: "Fertilité, grossesse et allaitement",
+    SectionCode.DRIVING: (
+        "Effets sur l'aptitude à conduire des véhicules et à utiliser des machines"
+    ),
+    SectionCode.ADVERSE_EFFECTS: "Effets indésirables",
+    SectionCode.OVERDOSE: "Surdosage",
+}
 
 INGESTED_SECTIONS = frozenset(
     {
@@ -95,11 +116,12 @@ class DataSnapshot:
 class ChunkingPolicy:
     """How sections are split before embedding. Sizes are in characters.
 
-    Defaults fit 512-token embedding models (~4 characters per token in French).
+    Defaults keep 99.99% of chunks, prefixed with drug and section, within
+    512 tokens of the multilingual-e5 tokenizer (see ADR-003).
     """
 
-    max_chars: int = 1500
-    overlap_chars: int = 150
+    max_chars: int = 1000
+    overlap_chars: int = 100
 
     def __post_init__(self) -> None:
         if self.max_chars <= 0 or not 0 <= self.overlap_chars < self.max_chars:
@@ -128,6 +150,15 @@ class Chunk:
     def key(self) -> str:
         """Stable identifier: re-ingesting the same chunk overwrites it."""
         return f"{self.cis_code}:{self.section_code}:{self.index}"
+
+    @property
+    def text_to_embed(self) -> str:
+        """Text prefixed with its drug and section, so it stays meaningful alone."""
+        return (
+            f"{self.drug_name}\n"
+            f"{self.section_code} {self.section_code.heading}\n"
+            f"{self.text}"
+        )
 
 
 @dataclass(frozen=True, slots=True, eq=False)

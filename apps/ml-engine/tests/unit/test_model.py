@@ -60,6 +60,10 @@ class TestSectionCode:
     def test_other_sections_are_not_ingested(self, code: str) -> None:
         assert not SectionCode(code).is_ingested
 
+    def test_every_section_has_a_heading(self) -> None:
+        assert all(code.heading for code in SectionCode)
+        assert SectionCode.PREGNANCY.heading == "Fertilité, grossesse et allaitement"
+
 
 class TestSmpc:
     def test_rejects_duplicate_sections(self) -> None:
@@ -112,6 +116,15 @@ class TestSmpc:
         assert chunk.text == "Adults: 1 g every 6 hours."
         assert chunk.smpc_revised_on == date(2009, 8, 17)
         assert chunk.snapshot == SNAPSHOT
+
+    def test_chunk_is_embedded_with_drug_name_and_section_heading(self) -> None:
+        smpc = an_smpc(a_section(SectionCode.POSOLOGY, text="Adults: 1 g."))
+
+        (chunk,) = smpc.to_chunks(SNAPSHOT)
+
+        assert chunk.text_to_embed == (
+            "DOLIPRANE 500 mg\n4.2 Posologie et mode d'administration\nAdults: 1 g."
+        )
 
     def test_chunk_key_is_stable(self) -> None:
         (chunk,) = an_smpc(a_section(SectionCode.POSOLOGY)).to_chunks(SNAPSHOT)
