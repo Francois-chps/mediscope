@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,8 @@ def test_requires_the_export_date() -> None:
     result = runner.invoke(app, ["ingest"])
 
     assert result.exit_code == 2
-    assert "--exported-on" in result.output
+    # Usage errors are coloured by rich on CI: compare the text without ANSI codes
+    assert "--exported-on" in re.sub(r"\x1b\[[0-9;]*m", "", result.output)
 
 
 def test_fails_without_database_url() -> None:
