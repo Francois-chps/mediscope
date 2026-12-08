@@ -103,6 +103,18 @@ def test_replacing_removes_stale_chunks_of_that_smpc_only(
     assert [row[0] for row in rows(connection)] == ["12345678:4.2:0", "61266250:4.2:0"]
 
 
+def test_replacing_with_no_chunks_clears_the_smpc(
+    store: PgVectorChunkStore, connection: psycopg.Connection
+) -> None:
+    store.replace_smpc_chunks(
+        CisCode("61266250"), embedded_chunks("61266250", SectionCode.POSOLOGY)
+    )
+
+    store.replace_smpc_chunks(CisCode("61266250"), [])
+
+    assert rows(connection) == []
+
+
 def test_create_schema_is_idempotent(store: PgVectorChunkStore) -> None:
     store.create_schema(DIMENSION)
 
