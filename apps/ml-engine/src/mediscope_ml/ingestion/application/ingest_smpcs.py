@@ -1,5 +1,6 @@
 """Use case: ingest the SmPCs of a data snapshot into the chunk store."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import islice
 
@@ -30,14 +31,19 @@ class IngestSmpcs:
         self._store = store
         self._policy = policy
 
-    def execute(self, limit: int | None = None) -> IngestionReport:
-        """Ingest every SmPC, or only the first `limit` ones."""
+    def execute(
+        self,
+        limit: int | None = None,
+        on_progress: Callable[[IngestionReport], None] | None = None,
+    ) -> IngestionReport:
+        """Ingest every SmPC, or only the first `limit` ones.
+
+        `on_progress` receives the running totals after each SmPC.
+        """
         snapshot = self._source.snapshot
-        smpcs_read = 0
-        chunks_stored = 0
+        report = IngestionReport(smpcs_read=0, chunks_stored=0)
 
         for smpc in islice(self._source.fetch(), limit):
-            smpcs_read += 1
             chunks = smpc.to_chunks(snapshot, self._policy)
             vectors = (
                 self._embedder.embed([chunk.text_to_embed for chunk in chunks])
@@ -51,6 +57,11 @@ class IngestSmpcs:
                     for chunk, vector in zip(chunks, vectors, strict=True)
                 ],
             )
-            chunks_stored += len(chunks)
+            report = IngestionReport(
+                smpcs_read=report.smpcs_read + 1,
+                chunks_stored=report.chunks_stored + len(chunks),
+            )
+            if on_progress is not None:
+                on_progress(report)
 
-        return IngestionReport(smpcs_read=smpcs_read, chunks_stored=chunks_stored)
+        return report
