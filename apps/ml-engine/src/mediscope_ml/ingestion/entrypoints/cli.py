@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated
 
+import psycopg
 import typer
 from pydantic import ValidationError
 
@@ -23,7 +24,8 @@ from mediscope_ml.ingestion.entrypoints.settings import IngestionSettings
 SNAPSHOT_SOURCE = "BDPM"
 PROGRESS_EVERY = 100  # SmPCs
 
-app = typer.Typer(no_args_is_help=True)
+# Tracebacks must not print local variables: they would include the database URL
+app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False)
 
 
 @app.callback()
@@ -78,12 +80,17 @@ def ingest(
     source = BdpmSmpcSource(
         csv_path, DataSnapshot(source=SNAPSHOT_SOURCE, exported_on=exported_on.date())
     )
-    embedder = load_embedder(settings)
-    store = PgVectorChunkStore.connect(
-        settings.database_url.get_secret_value(), table=settings.table
-    )
+    try:
+        store = PgVectorChunkStore.connect(
+            settings.database_url.get_secret_value(), table=settings.table
+        )
+    except psycopg.OperationalError as error:
+        typer.echo(f"Cannot connect to the database: {error}", err=True)
+        raise typer.Exit(1) from error
+
     start = time.monotonic()
     try:
+        embedder = load_embedder(settings)
         store.create_schema(dimension=len(embedder.embed(["dimension"])[0]))
         report = IngestSmpcs(
             source, embedder, store, settings.chunking_policy()
