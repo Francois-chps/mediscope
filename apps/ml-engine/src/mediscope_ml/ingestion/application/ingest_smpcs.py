@@ -28,15 +28,17 @@ class IngestSmpcs:
         for smpc in self._source.fetch():
             smpcs_read += 1
             chunks = smpc.to_chunks(snapshot)
-            if not chunks:
-                continue
-
-            vectors = self._embedder.embed([chunk.text_to_embed for chunk in chunks])
-            self._store.save(
+            vectors = (
+                self._embedder.embed([chunk.text_to_embed for chunk in chunks])
+                if chunks
+                else []
+            )
+            self._store.replace_smpc_chunks(
+                smpc.cis_code,
                 [
                     EmbeddedChunk(chunk=chunk, vector=tuple(vector))
                     for chunk, vector in zip(chunks, vectors, strict=True)
-                ]
+                ],
             )
             chunks_stored += len(chunks)
 
