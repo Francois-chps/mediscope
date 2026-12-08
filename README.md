@@ -1,5 +1,7 @@
 #  MediScope
 
+[![CI](https://github.com/Francois-chps/mediscope/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/Francois-chps/mediscope/actions/workflows/ci.yaml)
+
 > An assistant that answers questions about medications using only
 > official sources, and cites every one of them.
 
