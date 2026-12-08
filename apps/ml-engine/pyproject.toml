@@ -25,6 +25,7 @@ build-backend = "uv_build"
 dev = [
     "import-linter>=2.15",
     "pytest>=9.1.1",
+    "pytest-cov>=7",
     "testcontainers>=4.15",
 ]
 embedding = [
@@ -52,6 +53,15 @@ mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
 module = ["sentence_transformers.*"]
 ignore_missing_imports = true
 
+[tool.coverage.run]
+source = ["mediscope_ml"]
+branch = true
+relative_files = true  # combine reports from several CI jobs
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
 [tool.importlinter]
 root_package = "mediscope_ml"
 include_external_packages = true
@@ -74,6 +84,7 @@ forbidden_modules = [
     "psycopg",
     "pydantic",
     "pydantic_settings",
+    "pytest_cov",
     "selectolax",
     "sentence_transformers",
     "testcontainers",
