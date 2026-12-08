@@ -2,7 +2,11 @@
 
 from dataclasses import dataclass
 
-from mediscope_ml.ingestion.domain.model import EmbeddedChunk
+from mediscope_ml.ingestion.domain.model import (
+    DEFAULT_CHUNKING,
+    ChunkingPolicy,
+    EmbeddedChunk,
+)
 from mediscope_ml.ingestion.domain.ports import ChunkStore, Embedder, SmpcSource
 
 
@@ -14,11 +18,16 @@ class IngestionReport:
 
 class IngestSmpcs:
     def __init__(
-        self, source: SmpcSource, embedder: Embedder, store: ChunkStore
+        self,
+        source: SmpcSource,
+        embedder: Embedder,
+        store: ChunkStore,
+        policy: ChunkingPolicy = DEFAULT_CHUNKING,
     ) -> None:
         self._source = source
         self._embedder = embedder
         self._store = store
+        self._policy = policy
 
     def execute(self) -> IngestionReport:
         snapshot = self._source.snapshot
@@ -27,7 +36,7 @@ class IngestSmpcs:
 
         for smpc in self._source.fetch():
             smpcs_read += 1
-            chunks = smpc.to_chunks(snapshot)
+            chunks = smpc.to_chunks(snapshot, self._policy)
             vectors = (
                 self._embedder.embed([chunk.text_to_embed for chunk in chunks])
                 if chunks
