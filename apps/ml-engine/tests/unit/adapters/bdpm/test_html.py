@@ -115,6 +115,12 @@ def test_parse_drug_name_in_heading_block() -> None:
     assert parse_drug_name(html) == "VENTOLINE 100 microgrammes/dose"
 
 
+def test_parse_drug_name_keeps_document_order_across_block_types() -> None:
+    html = _name_section("<h6>VENTOLINE 100 microgrammes/dose</h6><p>Encadré.</p>")
+
+    assert parse_drug_name(html) == "VENTOLINE 100 microgrammes/dose"
+
+
 def test_parse_drug_name_returns_none_when_missing() -> None:
     assert parse_drug_name(_name_section("")) is None
     assert parse_drug_name("<p>no name</p>") is None
