@@ -1,6 +1,7 @@
 """Use case: ingest the SmPCs of a data snapshot into the chunk store."""
 
 from dataclasses import dataclass
+from itertools import islice
 
 from mediscope_ml.ingestion.domain.model import (
     DEFAULT_CHUNKING,
@@ -29,12 +30,13 @@ class IngestSmpcs:
         self._store = store
         self._policy = policy
 
-    def execute(self) -> IngestionReport:
+    def execute(self, limit: int | None = None) -> IngestionReport:
+        """Ingest every SmPC, or only the first `limit` ones."""
         snapshot = self._source.snapshot
         smpcs_read = 0
         chunks_stored = 0
 
-        for smpc in self._source.fetch():
+        for smpc in islice(self._source.fetch(), limit):
             smpcs_read += 1
             chunks = smpc.to_chunks(snapshot, self._policy)
             vectors = (
