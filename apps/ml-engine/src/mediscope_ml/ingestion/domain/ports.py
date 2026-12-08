@@ -7,7 +7,12 @@ in domain terms, without saying how it is done.
 from collections.abc import Iterable, Sequence
 from typing import Protocol
 
-from mediscope_ml.ingestion.domain.model import DataSnapshot, EmbeddedChunk, Smpc
+from mediscope_ml.ingestion.domain.model import (
+    CisCode,
+    DataSnapshot,
+    EmbeddedChunk,
+    Smpc,
+)
 
 
 class SmpcSource(Protocol):
@@ -32,6 +37,11 @@ class Embedder(Protocol):
 class ChunkStore(Protocol):
     """Persists embedded chunks."""
 
-    def save(self, chunks: Sequence[EmbeddedChunk]) -> None:
-        """Insert or replace chunks, using `chunk.key` as identity."""
+    def replace_smpc_chunks(
+        self, cis_code: CisCode, chunks: Sequence[EmbeddedChunk]
+    ) -> None:
+        """Make `chunks` the only stored chunks of this SmPC (`chunk.key` is identity).
+
+        Chunks left from a previous ingestion (e.g. a longer section) are removed.
+        """
         ...

@@ -2,7 +2,12 @@
 
 from collections.abc import Iterable, Sequence
 
-from mediscope_ml.ingestion.domain.model import DataSnapshot, EmbeddedChunk, Smpc
+from mediscope_ml.ingestion.domain.model import (
+    CisCode,
+    DataSnapshot,
+    EmbeddedChunk,
+    Smpc,
+)
 
 
 class InMemorySmpcSource:
@@ -30,6 +35,13 @@ class InMemoryChunkStore:
     def __init__(self) -> None:
         self.chunks: dict[str, EmbeddedChunk] = {}
 
-    def save(self, chunks: Sequence[EmbeddedChunk]) -> None:
+    def replace_smpc_chunks(
+        self, cis_code: CisCode, chunks: Sequence[EmbeddedChunk]
+    ) -> None:
+        self.chunks = {
+            key: embedded
+            for key, embedded in self.chunks.items()
+            if embedded.chunk.cis_code != cis_code
+        }
         for embedded in chunks:
             self.chunks[embedded.chunk.key] = embedded
