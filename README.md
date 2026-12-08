@@ -25,5 +25,9 @@ MediScope:
 - **Infrastructure**: Terraform, GCP Cloud Run, GitHub Actions
 - **Observability**: Datadog (system health), Langfuse (LLM answer quality)
 
+## Getting started
+
+- **Ingest the drug database**: see [apps/ml-engine](apps/ml-engine/README.md).
+
 > ⚠️ **Disclaimer**: MediScope is not a medical device and does not replace
 > advice from a doctor or pharmacist.
