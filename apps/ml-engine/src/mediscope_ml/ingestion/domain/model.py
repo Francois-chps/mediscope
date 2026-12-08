@@ -116,7 +116,7 @@ class DataSnapshot:
 class ChunkingPolicy:
     """How sections are split before embedding. Sizes are in characters.
 
-    Defaults keep 99.98% of chunks, prefixed with drug and section, within
+    Defaults keep 99.99% of chunks, prefixed with drug and section, within
     512 tokens of the multilingual-e5 tokenizer (see ADR-003).
     """
 
