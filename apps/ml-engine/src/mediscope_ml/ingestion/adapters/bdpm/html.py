@@ -41,6 +41,28 @@ ANCHOR_TO_SECTION: dict[str, SectionCode] = {
 }
 
 
+# Older SmPCs use an earlier heading (~0.5% of sections in the 2022 export)
+_LEGACY_HEADINGS: dict[SectionCode, tuple[str, ...]] = {
+    SectionCode.PREGNANCY: ("Grossesse et allaitement",),
+}
+
+
+def _section_start(code: SectionCode) -> re.Pattern[str]:
+    """Section number, then its heading if known (any case, either apostrophe)."""
+    headings = "|".join(
+        r"\s+".join(re.escape(word).replace("'", "['’]") for word in heading.split())
+        for heading in (code.heading, *_LEGACY_HEADINGS.get(code, ()))
+    )
+    return re.compile(
+        rf"{re.escape(code.value)}\.\s*(?:(?:{headings})\s*[.:]?\s*)?", re.IGNORECASE
+    )
+
+
+_SECTION_STARTS = {
+    code: _section_start(code) for code in set(ANCHOR_TO_SECTION.values())
+}
+
+
 def fix_mojibake(html: str) -> str:
     return html.translate(_C1_TO_CP1252)
 
@@ -74,6 +96,8 @@ def split_sections(html: str) -> dict[SectionCode, str]:
     Every main anchor bounds the previous section, even unmapped ones
     (e.g. RcpDonneesPharmaceutiques), so 4.9 never spills into 5.
     An anchor whose text does not start with its section number is misplaced and ignored.
+    The number and heading are removed (chunks add them back, see `Chunk.text_to_embed`);
+    a section with nothing after its heading is dropped.
     """
     anchors = list(_MAIN_ANCHOR.finditer(html))
     if not anchors:
@@ -85,8 +109,9 @@ def split_sections(html: str) -> dict[SectionCode, str]:
         if code is None or code in sections:
             continue
         text = html_to_text(html[anchor.start() : end])
-        if text.startswith(f"{code.value}."):
-            sections[code] = text
+        start = _SECTION_STARTS[code].match(text)
+        if start is not None and start.end() < len(text):
+            sections[code] = text[start.end() :]
     return sections
 
 
