@@ -99,6 +99,28 @@ def test_reingesting_does_not_duplicate_chunks() -> None:
     assert len(store.chunks) == 2
 
 
+def test_reingesting_removes_stale_chunks_of_the_smpc() -> None:
+    store = InMemoryChunkStore()
+    ingest(
+        an_smpc("61266250", SectionCode.POSOLOGY, SectionCode.INDICATIONS),
+        an_smpc("12345678", SectionCode.POSOLOGY),
+        store=store,
+    )
+
+    ingest(an_smpc("61266250", SectionCode.POSOLOGY), store=store)
+
+    assert sorted(store.chunks) == ["12345678:4.2:0", "61266250:4.2:0"]
+
+
+def test_reingesting_an_smpc_without_chunks_clears_it() -> None:
+    store = InMemoryChunkStore()
+    ingest(an_smpc("61266250", SectionCode.POSOLOGY), store=store)
+
+    ingest(an_smpc("61266250", SectionCode.DRIVING), store=store)
+
+    assert store.chunks == {}
+
+
 def test_does_not_call_embedder_when_nothing_to_ingest() -> None:
     embedder = DeterministicEmbedder()
 
