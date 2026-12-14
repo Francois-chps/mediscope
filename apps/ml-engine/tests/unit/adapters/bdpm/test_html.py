@@ -104,6 +104,12 @@ def test_unknown_heading_is_kept_without_the_number() -> None:
     assert split_sections(html)[SectionCode.OVERDOSE] == "et intoxication Rare."
 
 
+def test_heading_is_only_removed_as_whole_words() -> None:
+    html = _heading("RcpSurdosage", "4.9. Surdosages", "Rare.")
+
+    assert split_sections(html)[SectionCode.OVERDOSE] == "Surdosages Rare."
+
+
 def test_section_with_only_its_heading_is_dropped() -> None:
     html = _heading("RcpSurdosage", "4.9. Surdosage")
 

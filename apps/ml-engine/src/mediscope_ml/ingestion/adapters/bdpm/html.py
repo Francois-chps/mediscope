@@ -54,7 +54,8 @@ def _section_start(code: SectionCode) -> re.Pattern[str]:
         for heading in (code.heading, *_LEGACY_HEADINGS.get(code, ()))
     )
     return re.compile(
-        rf"{re.escape(code.value)}\.\s*(?:(?:{headings})\s*[.:]?\s*)?", re.IGNORECASE
+        rf"{re.escape(code.value)}\.\s*(?:(?:{headings})(?!\w)\s*[.:]?\s*)?",
+        re.IGNORECASE,
     )
 
 
