@@ -19,10 +19,20 @@ build-backend = "uv_build"
 dev = [
     "import-linter>=2.15",
     "pytest>=9.1.1",
+    "pytest-cov>=7",
 ]
 [tool.mypy]
 strict = true
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
+
+[tool.coverage.run]
+source = ["mediscope_ml"]
+branch = true
+relative_files = true  # combine reports from several CI jobs
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
 
 [tool.importlinter]
 root_package = "mediscope_ml"
@@ -41,4 +51,4 @@ layers = [
 name = "Domain and application stay free of third-party libraries"
 type = "forbidden"
 source_modules = ["mediscope_ml.ingestion.domain", "mediscope_ml.ingestion.application"]
-forbidden_modules = ["selectolax"]
+forbidden_modules = ["pytest_cov", "selectolax"]
