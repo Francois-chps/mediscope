@@ -58,8 +58,6 @@ def split_sections(html: str) -> dict[SectionCode, str]:
     if not anchors:
         return {}
     ends = [anchor.start() for anchor in anchors[1:]] + [len(html)]
-
-    ends = [anchor.start() for anchor in anchors[1:]] + [len(html)]
     sections: dict[SectionCode, str] = {}
     for anchor, end in zip(anchors, ends, strict=True):
         code = ANCHOR_TO_SECTION.get(anchor[1])
