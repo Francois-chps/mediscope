@@ -62,3 +62,10 @@ uv run pytest tests/unit
 uv run pytest tests/integration   # needs Docker, or MEDISCOPE_TEST_DATABASE_URL
 uv run lint-imports
 ```
+
+Coverage of unit and integration tests together (CI comments it on every pull
+request and fails below 90%):
+
+```sh
+uv run pytest --cov --cov-report=term
+```
