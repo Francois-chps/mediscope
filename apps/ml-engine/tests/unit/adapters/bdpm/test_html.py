@@ -5,6 +5,7 @@ import pytest
 from mediscope_ml.ingestion.adapters.bdpm.html import (
     ANCHOR_TO_SECTION,
     fix_mojibake,
+    parse_drug_name,
     parse_revision_date,
     split_sections,
 )
@@ -72,6 +73,57 @@ def test_unmapped_main_anchor_bounds_previous_section() -> None:
     )
 
     assert split_sections(html)[SectionCode.OVERDOSE] == "4.9. Surdosage Rare."
+
+
+_NAME_HEADING = '<p class="AmmAnnexeTitre1">{anchor}1. DENOMINATION DU MEDICAMENT</p>'
+_COMPOSITION = (
+    '<p class="AmmAnnexeTitre1"><a name="RcpCompoQualiQuanti"></a>'
+    "2. COMPOSITION QUALITATIVE ET QUANTITATIVE</p><p>Paracetamol 500 mg</p>"
+)
+
+
+def _name_section(body: str, anchor: str = '<a name="RcpDenomination"></a>') -> str:
+    return _NAME_HEADING.format(anchor=anchor) + body + _COMPOSITION
+
+
+def test_parse_drug_name() -> None:
+    html = _name_section('<p class="AmmDenomination">DOLIPRANE 500 mg, comprimé</p>')
+
+    assert parse_drug_name(html) == "DOLIPRANE 500 mg, comprimé"
+
+
+def test_parse_drug_name_ignores_boxed_warning_after_name() -> None:
+    # Regression: some generics put a boxed warning inside section 1
+    html = _name_section(
+        "<p>ALLOPURINOL 100 mg, comprimé</p><p>L’allopurinol peut…</p>"
+    )
+
+    assert parse_drug_name(html) == "ALLOPURINOL 100 mg, comprimé"
+
+
+def test_parse_drug_name_without_anchor() -> None:
+    # Regression: ~30 documents have no RcpDenomination anchor
+    html = _name_section("<p>ALDACTONE 25 mg, comprimé</p>", anchor="")
+
+    assert parse_drug_name(html) == "ALDACTONE 25 mg, comprimé"
+
+
+def test_parse_drug_name_in_heading_block() -> None:
+    # Regression: one document stores the name in an <h6>
+    html = _name_section("<h6><span>VENTOLINE\n100 microgrammes/dose</span></h6>")
+
+    assert parse_drug_name(html) == "VENTOLINE 100 microgrammes/dose"
+
+
+def test_parse_drug_name_keeps_document_order_across_block_types() -> None:
+    html = _name_section("<h6>VENTOLINE 100 microgrammes/dose</h6><p>Encadré.</p>")
+
+    assert parse_drug_name(html) == "VENTOLINE 100 microgrammes/dose"
+
+
+def test_parse_drug_name_returns_none_when_missing() -> None:
+    assert parse_drug_name(_name_section("")) is None
+    assert parse_drug_name("<p>no name</p>") is None
 
 
 def test_misplaced_anchor_is_ignored() -> None:

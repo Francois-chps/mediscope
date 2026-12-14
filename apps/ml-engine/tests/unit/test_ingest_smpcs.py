@@ -23,6 +23,7 @@ SNAPSHOT = DataSnapshot(source="iDoc Sante BDPM export", exported_on=date(2022, 
 def an_smpc(cis: str, *codes: SectionCode) -> Smpc:
     return Smpc(
         cis_code=CisCode(cis),
+        drug_name=f"Drug {cis}",
         revised_on=date(2009, 8, 17),
         sections=tuple(
             SmpcSection(code=code, text=f"Text of {code}") for code in codes
