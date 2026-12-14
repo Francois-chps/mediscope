@@ -63,10 +63,14 @@ def test_legacy_anchors_are_recognised(smpcs: dict[str, Smpc]) -> None:
     assert SectionCode.CONTRAINDICATIONS in _codes(legacy)
 
 
-def test_every_section_starts_with_its_number(smpcs: dict[str, Smpc]) -> None:
+def test_no_section_repeats_its_number_and_heading(smpcs: dict[str, Smpc]) -> None:
     for smpc in smpcs.values():
         for section in smpc.sections:
-            assert section.text.startswith(f"{section.code.value}.")
+            assert section.text
+            assert not section.text.startswith(f"{section.code.value}.")
+            assert not section.text.casefold().startswith(
+                section.code.heading.casefold()
+            )
 
 
 def test_no_mojibake_remains(smpcs: dict[str, Smpc]) -> None:

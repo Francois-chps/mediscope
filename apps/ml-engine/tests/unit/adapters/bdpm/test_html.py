@@ -46,25 +46,22 @@ def test_legacy_anchors_map_to_same_section(modern: str, legacy: str) -> None:
 
 
 def test_split_sections_extracts_text_per_section() -> None:
-    html = _heading("RcpIndicTherap", "4.1. Indications", "Pain.") + _heading(
-        "RcpContreIndic", "4.3. Contre-indications", "Allergy."
+    html = _heading("RcpIndicTherap", "4.1. Indications thérapeutiques", "Pain.") + (
+        _heading("RcpContreIndic", "4.3. Contre-indications", "Allergy.")
     )
 
     assert split_sections(html) == {
-        SectionCode.INDICATIONS: "4.1. Indications Pain.",
-        SectionCode.CONTRAINDICATIONS: "4.3. Contre-indications Allergy.",
+        SectionCode.INDICATIONS: "Pain.",
+        SectionCode.CONTRAINDICATIONS: "Allergy.",
     }
 
 
 def test_sub_anchors_stay_inside_their_section() -> None:
-    html = _heading("RcpPosoAdmin", "4.2. Posologie", "Intro.") + _heading(
-        "Rcp_4_2_PosoAdmin_1", "Adultes", "1 g."
-    )
+    html = _heading(
+        "RcpPosoAdmin", "4.2. Posologie et mode d'administration", "Intro."
+    ) + _heading("Rcp_4_2_PosoAdmin_1", "Adultes", "1 g.")
 
-    assert (
-        split_sections(html)[SectionCode.POSOLOGY]
-        == "4.2. Posologie Intro. Adultes 1 g."
-    )
+    assert split_sections(html)[SectionCode.POSOLOGY] == "Intro. Adultes 1 g."
 
 
 def test_unmapped_main_anchor_bounds_previous_section() -> None:
@@ -72,7 +69,51 @@ def test_unmapped_main_anchor_bounds_previous_section() -> None:
         "RcpPropPharmacologiques", "5. PROPRIETES", "Out of scope."
     )
 
-    assert split_sections(html)[SectionCode.OVERDOSE] == "4.9. Surdosage Rare."
+    assert split_sections(html)[SectionCode.OVERDOSE] == "Rare."
+
+
+@pytest.mark.parametrize(
+    ("anchor", "title", "code"),
+    [
+        # Regression (#24): chunks already get the heading from Chunk.text_to_embed
+        ("RcpIndicTherap", "4.1. Indications thérapeutiques", SectionCode.INDICATIONS),
+        ("RcpSurdosage", "4.9. SURDOSAGE", SectionCode.OVERDOSE),
+        ("RcpSurdosage", "4.9. Surdosage :", SectionCode.OVERDOSE),
+        (
+            "RcpPosoAdmin",
+            "4.2. Posologie et mode d’administration",
+            SectionCode.POSOLOGY,
+        ),
+        ("RcpGrossAllait", "4.6. Grossesse et allaitement", SectionCode.PREGNANCY),
+        (
+            "RcpFertGrossAllait",
+            "4.6. Fertilité, grossesse et allaitement",
+            SectionCode.PREGNANCY,
+        ),
+    ],
+)
+def test_section_number_and_heading_are_removed(
+    anchor: str, title: str, code: SectionCode
+) -> None:
+    assert split_sections(_heading(anchor, title, "Content."))[code] == "Content."
+
+
+def test_unknown_heading_is_kept_without_the_number() -> None:
+    html = _heading("RcpSurdosage", "4.9. Surdosage et intoxication", "Rare.")
+
+    assert split_sections(html)[SectionCode.OVERDOSE] == "et intoxication Rare."
+
+
+def test_heading_is_only_removed_as_whole_words() -> None:
+    html = _heading("RcpSurdosage", "4.9. Surdosages", "Rare.")
+
+    assert split_sections(html)[SectionCode.OVERDOSE] == "Surdosages Rare."
+
+
+def test_section_with_only_its_heading_is_dropped() -> None:
+    html = _heading("RcpSurdosage", "4.9. Surdosage")
+
+    assert split_sections(html) == {}
 
 
 _NAME_HEADING = '<p class="AmmAnnexeTitre1">{anchor}1. DENOMINATION DU MEDICAMENT</p>'
